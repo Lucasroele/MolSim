@@ -494,8 +494,7 @@ class XvgParser:
                 FormatStrFormatter(f"%.{decimals_on_xaxis}f")
             )
         ax.yaxis.set_major_formatter(
-            FuncFormatter(lambda x, _: f"{x / 10:.{decimals_on_yaxis}f}")
-            #FormatStrFormatter(f"%.{decimals_on_yaxis}f")
+            FuncFormatter(lambda x, _: f"{x / 1:.{decimals_on_yaxis}f}")
         )
         #####
         # Legend creation

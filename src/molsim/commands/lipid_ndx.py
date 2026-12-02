@@ -316,7 +316,7 @@ def main(args):
         Parameters
         ----------
         nested_group_dict :
-            e.g. {"POPC": {"phophate": atomgroup1, "glycerol": atomgroup2, ...}, ...}
+            e.g. {"POPC": {"phosphate": atomgroup1, "glycerol": atomgroup2, ...}, ...}
 
         Returns
         -------
@@ -343,12 +343,30 @@ def main(args):
 
     names, atoms = nameMaker(universe_groups)
     if args.leaflet:
+        substitute_groups = {}
+        # get the substitue groups
+        for lipid_type in universe_groups:
+            substitute_groups[lipid_type] = {}
+            if lipid_type == "lipid":
+                substitute_groups[lipid_type] = sum([universe_groups[lipid_type]["phosphate"] for lipid_type in universe_groups if lipid_type != "lipid"])
+                print(type(substitute_groups[lipid_type]))
+            else:
+                for groupname in universe_groups[lipid_type]:
+                    if groupname == "":
+                        substitute_groups[lipid_type] = universe_groups[lipid_type]["phosphate"]
+                    else:
+                        substitute_groups[lipid_type + "_" + groupname] = universe_groups[lipid_type]["phosphate"]
+
+
         new_names = []
         new_atoms = []
-        for i in range(len(names)):
-            leaflet_p, leaflet_n = leafletResolution(atoms[i])
-            new_names.append(f"{names[i]}_Z+")
-            new_names.append(f"{names[i]}_Z-")
+        
+        for i, name in enumerate(names):
+            print(type(substitute_groups[name]))
+            print(name)
+            leaflet_p, leaflet_n = leafletResolution(atoms[i], substitute_group=substitute_groups[name])
+            new_names.append(f"{name}_Z+")
+            new_names.append(f"{name}_Z-")
             if len(leaflet_p) != len(leaflet_n) and not args.uneven:
                 raise ValueError(f"Leaflet resolution failed for {names[i]}. This might be due to membrane deformation. Set `--uneven` to ignore this error.")
             new_atoms.append(leaflet_p)

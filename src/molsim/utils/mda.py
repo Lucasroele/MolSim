@@ -164,8 +164,20 @@ def isPhospholipid(atomgroup) -> bool:
     return False
 
 
-def leafletResolution(atomgroup, ref_atomgroup=None, z_midpoint=None) -> list:
+
+def leafletResolution(atomgroup, ref_atomgroup=None, z_midpoint=None, substitute_group=None) -> list:
+    # add sphinx style docstring for arguments
     """
+    atomgroup: mda.AtomGroup
+        The atomgroup to be resolved into leaflets.
+    substitute_group: mda.AtomGroup, optional
+        The substitue used for each `atomgroup`. Usefull when assigning the lipid tails that might drift into the opposite leaflet.
+        It has to have the same number of residues as `atomgroup`. And the residue orders should correspond
+    ref_atomgroup: mda.AtomGroup, optional
+        The reference atomgroup to use for calculating the z_midpoint. If None, the atomgroup itself will be used. Default is None.
+    z_midpoint: float, optional
+        The z-coordinate to use as the midpoint for leaflet resolution. If None, the center of geometry of the reference atomgroup will be used. Default is None.
+
     Takes a single atomgroup and returns two atomgroups in a list.
     The first is the upper leaflet, the second is the lower leaflet.
     """
@@ -174,12 +186,19 @@ def leafletResolution(atomgroup, ref_atomgroup=None, z_midpoint=None) -> list:
         ref_atomgroup = atomgroup
     if z_midpoint is None:
         z_midpoint = ref_atomgroup.center_of_geometry()[2]
+    if substitute_group is None:
+        substitute_group = atomgroup
+    if len(atomgroup.residues) != len(substitute_group.residues):
+        raise ValueError("The atomgroup and substitute_group must have the same number of residues.")
     leaflet_p_ndx = []
     leaflet_n_ndx = []
 
-    for residue in atomgroup.residues:
-        atoms = atomgroup.select_atoms('resid ' + str(residue.resid))
-        if atoms.center_of_geometry()[2] > z_midpoint:
+    for res, sub_res in zip(atomgroup.residues, substitute_group.residues):
+        if res.resid != sub_res.resid:
+            raise ValueError("The residue orders of the atomgroup and substitute_group do not correspond. You could silence this but the substitute_group was implemented to use other parts of the same residue.")
+        sub_atoms = substitute_group.select_atoms('resid ' + str(sub_res.resid))
+        atoms = atomgroup.select_atoms('resid ' + str(res.resid))
+        if sub_atoms.center_of_geometry()[2] > z_midpoint:
             leaflet_p_ndx.extend(atoms.indices)
         else:
             leaflet_n_ndx.extend(atoms.indices)
